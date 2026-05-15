@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Memory Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4caf82;
+    --green-light: #e8f5ee;
+    --green-mid: #a8d8bc;
+    --yellow: #f9c74f;
+    --orange: #f4845f;
+    --bg: #f4f9f6;
+    --text: #2d4a3e;
+    --card-bg: #ffffff;
+    --shadow: 0 4px 18px rgba(76,175,130,0.13);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--green);
+    color: white;
+    padding: 18px 24px 14px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(76,175,130,0.3);
+  }
+
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  header p { font-size: 0.95rem; opacity: 0.9; }
+
+  /* TAB NAV */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px 16px 0;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: none;
+    border-radius: 30px;
+    padding: 9px 20px;
+    cursor: pointer;
+    background: white;
+    color: var(--green);
+    border: 2px solid var(--green);
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active, .tab-btn:hover {
+    background: var(--green);
+    color: white;
+  }
+
+  /* SCORE */
+  .score-bar {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
+    padding: 12px 16px 0;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .score-item { display: flex; align-items: center; gap: 6px; }
+  .score-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-correct { background: var(--green); }
+  .dot-wrong { background: var(--orange); }
+
+  /* SECTION */
+  .section { display: none; padding: 20px 16px 40px; max-width: 700px; margin: 0 auto; }
+  .section.active { display: block; }
+
+  /* FLASHCARD MODE */
+  .flashcard-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+
+  .filter-btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    border: 2px solid var(--green-mid);
+    background: white;
+    color: var(--text);
+    border-radius: 20px;
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+
+  .filter-btn.active, .filter-btn:hover {
+    background: var(--green-mid);
+    border-color: var(--green);
+  }
+
+  .card-wrap {
+    perspective: 900px;
+    width: 320px;
+    height: 200px;
+    cursor: pointer;
+  }
+
+  .card-inner {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(.4,0,.2,1);
+    border-radius: var(--radius);
+  }
+
+  .card-wrap.flipped .card-inner { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backface-visibility: hidden;
+    box-shadow: var(--shadow);
+    padding: 22px;
+    text-align: center;
+  }
+
+  .card-front {
+    background: var(--card-bg);
+    border: 2.5px solid var(--green-mid);
+  }
+
+  .card-back {
+    background: var(--green);
+    color: white;
+    transform: rotateY(180deg);
+  }
+
+  .card-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    opacity: 0.5;
+    margin-bottom: 8px;
+  }
+
+  .card-back .card-label { opacity: 0.75; }
+
+  .card-word {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+
+  .card-ipa {
+    font-size: 0.85rem;
+    opacity: 0.6;
+    margin-bottom: 6px;
+  }
+
+  .card-type-badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: var(--green-light);
+    color: var(--green);
+    border-radius: 10px;
+    padding: 2px 10px;
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .card-back .card-type-badge {
+    background: rgba(255,255,255,0.25);
+    color: white;
+  }
+
+  .card-hint {
+    font-size: 0.82rem;
+    opacity: 0.8;
+    margin-top: 6px;
+  }
+
+  .card-nav {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .nav-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    border: none;
+    border-radius: 30px;
+    padding: 9px 22px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: all 0.17s;
+  }
+
+  .btn-prev { background: white; color: var(--green); border: 2px solid var(--green); }
+  .btn-prev:hover { background: var(--green-light); }
+  .btn-next { background: var(--green); color: white; }
+  .btn-next:hover { background: #3a9668; }
+  .btn-shuffle { background: var(--yellow); color: var(--text); }
+  .btn-shuffle:hover { background: #e8b63a; }
+
+  .card-counter {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--green);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  .flip-hint {
+    font-size: 0.78rem;
+    color: var(--green);
+    opacity: 0.7;
+    margin-top: -8px;
+  }
+
+  /* MULTIPLE ANSWER INFO */
+  .multi-note {
+    background: #fff8e1;
+    border: 1.5px solid var(--yellow);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #7a5c00;
+    text-align: center;
+    max-width: 340px;
+  }
+
+  /* QUIZ MODE */
+  .quiz-card {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px 24px;
+    border: 2px solid var(--green-mid);
+  }
+
+  .quiz-category {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+
+  .quiz-question {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.35rem;
+    line-height: 1.4;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+
+  .quiz-question .blank {
+    display: inline-block;
+    border-bottom: 3px solid var(--green);
+    min-width: 90px;
+    color: transparent;
+    background: var(--green-light);
+    border-radius: 4px;
+    padding: 0 8px;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .option-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: 2px solid var(--green-mid);
+    border-radius: 12px;
+    padding: 12px 10px;
+    cursor: pointer;
+    background: white;
+    color: var(--text);
+    transition: all 0.18s;
+    text-align: center;
+  }
+
+  .option-btn:hover:not(:disabled) { background: var(--green-light); border-color: var(--green); }
+  .option-btn.correct { background: var(--green); color: white; border-color: var(--green); }
+  .option-btn.wrong { background: var(--orange); color: white; border-color: var(--orange); }
+  .option-btn.reveal { background: #d4edda; border-color: var(--green); }
+  .option-btn:disabled { cursor: not-allowed; }
+
+  .quiz-feedback {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.ok { background: var(--green-light); color: var(--green); border: 1.5px solid var(--green-mid); }
+  .quiz-feedback.no { background: #fde8e0; color: #c0392b; border: 1.5px solid #f4845f; }
+
+  .quiz-next-btn {
+    margin-top: 14px;
+    width: 100%;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    border: none;
+    border-radius: 30px;
+    padding: 12px;
+    cursor: pointer;
+    background: var(--green);
+    color: white;
+    display: none;
+    transition: all 0.17s;
+  }
+
+  .quiz-next-btn:hover { background: #3a9668; }
+  .quiz-next-btn.show { display: block; }
+
+  .quiz-progress {
+    height: 7px;
+    border-radius: 10px;
+    background: var(--green-light);
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .quiz-bar {
+    height: 100%;
+    background: var(--green);
+    border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+
+  /* OPPOSITE GAME */
+  .opposite-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .opp-card {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    border: 2px solid var(--green-mid);
+  }
+
+  .opp-prompt {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    margin-bottom: 12px;
+  }
+
+  .opp-prompt span { color: var(--green); }
+
+  .opp-options {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .opp-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    border: 2px solid var(--green-mid);
+    border-radius: 20px;
+    padding: 7px 18px;
+    cursor: pointer;
+    background: white;
+    color: var(--text);
+    transition: all 0.17s;
+  }
+
+  .opp-btn:hover:not(:disabled) { background: var(--green-light); }
+  .opp-btn.correct { background: var(--green); color: white; border-color: var(--green); }
+  .opp-btn.wrong { background: var(--orange); color: white; border-color: var(--orange); }
+  .opp-btn:disabled { cursor: not-allowed; }
+
+  .opp-note { font-size: 0.75rem; color: #888; margin-top: 4px; }
+
+  /* RESULT SCREEN */
+  .result-box {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 2px solid var(--green-mid);
+  }
+
+  .result-box.show { display: block; }
+  .result-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+  .result-title { font-family: 'Fredoka One', cursive; font-size: 1.8rem; color: var(--green); margin-bottom: 8px; }
+  .result-score { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+
+  .restart-btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    border: none;
+    border-radius: 30px;
+    padding: 12px 32px;
+    cursor: pointer;
+    background: var(--green);
+    color: white;
+    font-size: 1rem;
+    transition: all 0.17s;
+  }
+
+  .restart-btn:hover { background: #3a9668; }
+
+  /* RESPONSIVE */
+  @media (max-width: 480px) {
+    .card-wrap { width: 290px; height: 185px; }
+    .card-word { font-size: 1.6rem; }
+    .options-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 Vocabulary Game</h1>
+  <p>Adjectives &amp; Verbs — Practice &amp; Review</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="showTab('flashcards')">🃏 Flashcards</button>
+  <button class="tab-btn" onclick="showTab('quiz')">❓ Fill the Gap</button>
+  <button class="tab-btn" onclick="showTab('opposites')">🔄 Opposites</button>
+</nav>
+
+<div class="score-bar">
+  <div class="score-item"><div class="score-dot dot-correct"></div> Correct: <span id="score-correct">0</span></div>
+  <div class="score-item"><div class="score-dot dot-wrong"></div> Wrong: <span id="score-wrong">0</span></div>
+</div>
+
+<!-- ===== FLASHCARDS ===== -->
+<div id="tab-flashcards" class="section active">
+  <div class="flashcard-area">
+
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All words</button>
+      <button class="filter-btn" onclick="setFilter('adjective',this)">Adjectives only</button>
+      <button class="filter-btn" onclick="setFilter('verb',this)">Verbs only</button>
+    </div>
+
+    <div class="multi-note">⚠️ Some words have <strong>two meanings</strong> — e.g. <em>right</em> (opposite of left <strong>and</strong> correct) and <em>old</em> (opposite of new <strong>and</strong> young). Look for the 📌 note!</div>
+
+    <div class="card-wrap" id="flashcard" onclick="flipCard()">
+      <div class="card-inner" id="card-inner">
+        <div class="card-face card-front">
+          <div class="card-label">Word</div>
+          <div class="card-word" id="fc-word">—</div>
+          <div class="card-ipa" id="fc-ipa"></div>
+          <div class="card-type-badge" id="fc-type"></div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Opposite / Translation</div>
+          <div class="card-word" id="fc-back-word">—</div>
+          <div class="card-hint" id="fc-hint"></div>
+          <div class="card-type-badge" id="fc-back-type"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-hint">👆 Click the card to flip it</div>
+
+    <div class="card-nav">
+      <button class="nav-btn btn-prev" onclick="prevCard()">← Prev</button>
+      <span class="card-counter" id="fc-counter">1/1</span>
+      <button class="nav-btn btn-next" onclick="nextCard()">Next →</button>
+    </div>
+    <button class="nav-btn btn-shuffle" onclick="shuffleCards()">🔀 Shuffle</button>
+  </div>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<div id="tab-quiz" class="section">
+  <div id="quiz-area">
+    <div class="quiz-progress"><div class="quiz-bar" id="quiz-bar" style="width:0%"></div></div>
+    <div class="quiz-card">
+      <div class="quiz-category" id="q-category"></div>
+      <div class="quiz-question" id="q-question"></div>
+      <div class="options-grid" id="q-options"></div>
+      <div class="quiz-feedback" id="q-feedback"></div>
+      <button class="quiz-next-btn" id="q-next" onclick="nextQuestion()">Next question →</button>
+    </div>
+  </div>
+  <div class="result-box" id="quiz-result">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-title">Quiz complete!</div>
+    <div class="result-score" id="result-score"></div>
+    <button class="restart-btn" onclick="restartQuiz()">Play again 🔄</button>
+  </div>
+</div>
+
+<!-- ===== OPPOSITES ===== -->
+<div id="tab-opposites" class="section">
+  <p style="text-align:center;font-weight:700;color:var(--green);margin-bottom:16px;font-size:0.9rem;">Choose the correct opposite for each adjective!</p>
+  <div class="opposite-wrap" id="opp-wrap"></div>
+  <div style="text-align:center;margin-top:20px;">
+    <button class="restart-btn" onclick="buildOpposites()">New round 🔄</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+
+const adjectives = [
+  { word: 'beautiful', ipa: '/ˈbjuːtɪfl/', opposite: 'ugly', note: '' },
+  { word: 'big', ipa: '/bɪɡ/', opposite: 'small', note: '' },
+  { word: 'cheap', ipa: '/tʃiːp/', opposite: 'expensive', note: '' },
+  { word: 'clean', ipa: '/kliːn/', opposite: 'dirty', note: '' },
+  { word: 'easy', ipa: '/ˈiːzi/', opposite: 'difficult', note: '' },
+  { word: 'fast', ipa: '/fɑːst/', opposite: 'slow', note: '' },
+  { word: 'full', ipa: '/fʊl/', opposite: 'empty', note: '' },
+  { word: 'good', ipa: '/ɡʊd/', opposite: 'bad', note: '' },
+  { word: 'high', ipa: '/haɪ/', opposite: 'low', note: '' },
+  { word: 'hot', ipa: '/hɒt/', opposite: 'cold', note: '' },
+  { word: 'light', ipa: '/laɪt/', opposite: 'dark', note: '' },
+  { word: 'long', ipa: '/lɒŋ/', opposite: 'short', note: '' },
+  { word: 'old', ipa: '/əʊld/', opposite: 'new', note: '📌 "old" can also mean not young (opposite: young)' },
+  { word: 'old', ipa: '/əʊld/', opposite: 'young', note: '📌 "old" can also mean not new (opposite: new)' },
+  { word: 'rich', ipa: '/rɪtʃ/', opposite: 'poor', note: '' },
+  { word: 'right', ipa: '/raɪt/', opposite: 'left', note: '📌 "right" = direction (opposite: left)' },
+  { word: 'right', ipa: '/raɪt/', opposite: 'wrong', note: '📌 "right" = correct (opposite: wrong)' },
+  { word: 'safe', ipa: '/seɪf/', opposite: 'dangerous', note: '' },
+  { word: 'the same', ipa: '/seɪm/', opposite: 'different', note: '' },
+  { word: 'strong', ipa: '/strɒŋ/', opposite: 'weak', note: '' },
+  { word: 'tall', ipa: '/tɔːl/', opposite: 'short', note: '' },
+];
+
+const verbs = [
+  { word: 'cook', ipa: '/kʊk/', example: 'She can ___ dinner for everyone.', hint: 'prepare food' },
+  { word: 'do', ipa: '/duː/', example: 'I need to ___ my homework tonight.', hint: 'perform a task' },
+  { word: 'drink', ipa: '/drɪŋk/', example: 'Let\'s stop and ___ some water.', hint: 'have a beverage' },
+  { word: 'drive', ipa: '/draɪv/', example: 'Can you ___ me to the station?', hint: 'operate a vehicle' },
+  { word: 'eat', ipa: '/iːt/', example: 'I want to ___ something. I\'m hungry!', hint: 'have a meal' },
+  { word: 'go', ipa: '/ɡəʊ/', example: 'Let\'s ___ to a café.', hint: 'move somewhere' },
+  { word: 'have', ipa: '/hæv/', example: 'Do you ___ a credit card?', hint: 'possess something' },
+  { word: 'like', ipa: '/laɪk/', example: 'I really ___ listening to music.', hint: 'enjoy something' },
+  { word: 'listen', ipa: '/ˈlɪsn/', example: 'Please don\'t ___ to music here.', hint: 'pay attention to sound' },
+  { word: 'live', ipa: '/lɪv/', example: 'Where do you ___ ?', hint: 'reside in a place' },
+  { word: 'need', ipa: '/niːd/', example: 'I ___ a new notebook for class.', hint: 'require something' },
+  { word: 'play', ipa: '/pleɪ/', example: 'The children love to ___ in the park.', hint: 'have fun / a game' },
+  { word: 'read', ipa: '/riːd/', example: 'I love to ___ magazines on weekends.', hint: 'look at and understand text' },
+  { word: 'say', ipa: '/seɪ/', example: 'What did you ___ ? I didn\'t hear you.', hint: 'express in words' },
+  { word: 'speak', ipa: '/spiːk/', example: 'Do you ___ English at home?', hint: 'use a language' },
+  { word: 'study', ipa: '/ˈstʌdi/', example: 'I ___ vocabulary every day.', hint: 'learn from books' },
+  { word: 'take', ipa: '/teɪk/', example: 'You can ___ photos here.', hint: 'capture or carry' },
+  { word: 'want', ipa: '/wɒnt/', example: 'I ___ to stop at a café.', hint: 'wish for something' },
+  { word: 'watch', ipa: '/wɒtʃ/', example: 'We like to ___ films on Fridays.', hint: 'observe a screen' },
+  { word: 'wear', ipa: '/weə/', example: 'You must ___ glasses to read.', hint: 'have on your body' },
+  { word: 'work', ipa: '/wɜːk/', example: 'I ___ at a school in the city.', hint: 'do a job' },
+];
+
+// ============================================================
+// FLASHCARDS
+// ============================================================
+
+let flashFilter = 'all';
+let flashList = [];
+let fcIndex = 0;
+
+function buildFlashList() {
+  if (flashFilter === 'adjective') {
+    flashList = adjectives.map(a => ({
+      word: a.word, ipa: a.ipa, type: 'Adjective',
+      back: 'Opposite: ' + a.opposite,
+      hint: a.note || '',
+      backType: a.note ? '2 meanings' : ''
+    }));
+  } else if (flashFilter === 'verb') {
+    flashList = verbs.map(v => ({
+      word: v.word, ipa: v.ipa, type: 'Verb',
+      back: v.hint,
+      hint: v.example.replace('___', '______'),
+      backType: 'usage hint'
+    }));
+  } else {
+    const adj = adjectives.map(a => ({
+      word: a.word, ipa: a.ipa, type: 'Adjective',
+      back: 'Opposite: ' + a.opposite,
+      hint: a.note || '',
+      backType: a.note ? '2 meanings' : ''
+    }));
+    const vb = verbs.map(v => ({
+      word: v.word, ipa: v.ipa, type: 'Verb',
+      back: v.hint,
+      hint: v.example.replace('___', '______'),
+      backType: 'usage hint'
+    }));
+    flashList = [...adj, ...vb];
+  }
+  fcIndex = 0;
+  renderCard();
+}
+
+function renderCard() {
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+  const item = flashList[fcIndex];
+  document.getElementById('fc-word').textContent = item.word;
+  document.getElementById('fc-ipa').textContent = item.ipa;
+  document.getElementById('fc-type').textContent = item.type;
+  document.getElementById('fc-back-word').textContent = item.back;
+  document.getElementById('fc-hint').textContent = item.hint;
+  document.getElementById('fc-back-type').textContent = item.backType;
+  document.getElementById('fc-counter').textContent = (fcIndex + 1) + '/' + flashList.length;
+}
+
+function flipCard() {
+  document.getElementById('flashcard').classList.toggle('flipped');
+}
+
+function nextCard() {
+  fcIndex = (fcIndex + 1) % flashList.length;
+  renderCard();
+}
+
+function prevCard() {
+  fcIndex = (fcIndex - 1 + flashList.length) % flashList.length;
+  renderCard();
+}
+
+function shuffleCards() {
+  for (let i = flashList.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [flashList[i], flashList[j]] = [flashList[j], flashList[i]];
+  }
+  fcIndex = 0;
+  renderCard();
+}
+
+function setFilter(f, btn) {
+  flashFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  buildFlashList();
+}
+
+// ============================================================
+// QUIZ
+// ============================================================
+
+const quizQuestions = [
+  // Adjective fill-in-the-blank
+  { q: 'It\'s not hot today — it\'s really ___.', ans: 'cold', opts: ['cold','warm','fast','high'], cat: 'Adjectives', note: 'Opposite of HOT' },
+  { q: 'The road is ___, so drive carefully!', ans: 'dangerous', opts: ['dangerous','safe','clean','cheap'], cat: 'Adjectives', note: 'Opposite of SAFE' },
+  { q: 'This exercise is not easy. It\'s ___.', ans: 'difficult', opts: ['difficult','slow','empty','dark'], cat: 'Adjectives', note: 'Opposite of EASY' },
+  { q: 'The bottle is not full. It\'s ___.', ans: 'empty', opts: ['empty','dirty','small','low'], cat: 'Adjectives', note: 'Opposite of FULL' },
+  { q: 'That car is not expensive. It\'s ___.', ans: 'cheap', opts: ['cheap','young','strong','right'], cat: 'Adjectives', note: 'Opposite of EXPENSIVE' },
+  { q: 'My answer was not wrong. It was ___.', ans: 'right', opts: ['right','left','good','fast'], cat: 'Adjectives', note: 'Opposite of WRONG — careful: "right" has two meanings!' },
+  { q: 'Turn not left, turn ___.', ans: 'right', opts: ['right','wrong','tall','long'], cat: 'Adjectives', note: 'Opposite of LEFT — careful: "right" has two meanings!' },
+  { q: 'She\'s not old; she\'s very ___.', ans: 'young', opts: ['young','new','high','light'], cat: 'Adjectives', note: 'Opposite of OLD (age)' },
+  { q: 'The room is not dark. It\'s very ___.', ans: 'light', opts: ['light','tall','big','cheap'], cat: 'Adjectives', note: 'Opposite of DARK' },
+  { q: 'He\'s not weak — he\'s really ___.', ans: 'strong', opts: ['strong','rich','safe','clean'], cat: 'Adjectives', note: 'Opposite of WEAK' },
+  // Verb fill-in-the-blank
+  { q: 'I always ___ breakfast before school.', ans: 'eat', opts: ['eat','drive','wear','watch'], cat: 'Verbs', note: '"eat" = have a meal' },
+  { q: 'Can you ___ me to the airport, please?', ans: 'drive', opts: ['drive','cook','listen','work'], cat: 'Verbs', note: '"drive" = operate a vehicle' },
+  { q: 'Please ___ off your phone in class.', ans: 'turn', opts: ['turn','take','go','have'], cat: 'Verbs', note: '"turn off" = switch off' },
+  { q: 'I love to ___ English films on TV.', ans: 'watch', opts: ['watch','speak','read','need'], cat: 'Verbs', note: '"watch" = observe a screen' },
+  { q: 'She can ___ three languages fluently.', ans: 'speak', opts: ['speak','live','study','like'], cat: 'Verbs', note: '"speak" = use a language' },
+  { q: 'Do you ___ to music when you study?', ans: 'listen', opts: ['listen','play','want','say'], cat: 'Verbs', note: '"listen" = pay attention to sound' },
+  { q: 'I ___ in Porto Alegre, in the south of Brazil.', ans: 'live', opts: ['live','work','have','go'], cat: 'Verbs', note: '"live" = reside in a place' },
+  { q: 'Let\'s ___ to a café — I\'m thirsty!', ans: 'go', opts: ['go','take','read','do'], cat: 'Verbs', note: '"go" = move somewhere' },
+  { q: 'You need to ___ photos here — it\'s beautiful!', ans: 'take', opts: ['take','drink','wear','need'], cat: 'Verbs', note: '"take photos" = photograph' },
+  { q: 'I ___ a new notebook. Mine is full.', ans: 'need', opts: ['need','cook','like','play'], cat: 'Verbs', note: '"need" = require something' },
+];
+
+let qList = [];
+let qIndex = 0;
+let qCorrect = 0, qWrong = 0;
+
+function startQuiz() {
+  qList = [...quizQuestions].sort(() => Math.random() - 0.5);
+  qIndex = 0; qCorrect = 0; qWrong = 0;
+  document.getElementById('quiz-result').classList.remove('show');
+  document.getElementById('quiz-area').style.display = '';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if (qIndex >= qList.length) { showResult(); return; }
+  const q = qList[qIndex];
+  document.getElementById('q-category').textContent = q.cat;
+  document.getElementById('quiz-bar').style.width = (qIndex / qList.length * 100) + '%';
+
+  const qEl = document.getElementById('q-question');
+  qEl.innerHTML = q.q.replace('___', '<span class="blank">___</span>');
+
+  const opts = [...q.opts].sort(() => Math.random() - 0.5);
+  const grid = document.getElementById('q-options');
+  grid.innerHTML = '';
+  opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => checkAnswer(btn, opt, q);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('q-feedback').className = 'quiz-feedback';
+  document.getElementById('q-feedback').textContent = '';
+  document.getElementById('q-next').classList.remove('show');
+}
+
+function checkAnswer(btn, chosen, q) {
+  document.querySelectorAll('.option-btn').forEach(b => { b.disabled = true; });
+  const fb = document.getElementById('q-feedback');
+  if (chosen === q.ans) {
+    btn.classList.add('correct');
+    fb.textContent = '✅ Correct! ' + q.note;
+    fb.className = 'quiz-feedback show ok';
+    qCorrect++;
+    updateScore();
+  } else {
+    btn.classList.add('wrong');
+    fb.textContent = '❌ The answer is: ' + q.ans + '. ' + q.note;
+    fb.className = 'quiz-feedback show no';
+    document.querySelectorAll('.option-btn').forEach(b => {
+      if (b.textContent === q.ans) b.classList.add('reveal');
+    });
+    qWrong++;
+    updateScore();
+  }
+  document.getElementById('q-next').classList.add('show');
+}
+
+function nextQuestion() { qIndex++; renderQuestion(); }
+
+function showResult() {
+  document.getElementById('quiz-area').style.display = 'none';
+  const res = document.getElementById('quiz-result');
+  res.classList.add('show');
+  const pct = Math.round(qCorrect / qList.length * 100);
+  document.getElementById('result-score').textContent = `You got ${qCorrect} out of ${qList.length} correct (${pct}%)`;
+  document.getElementById('result-emoji').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';
+}
+
+function restartQuiz() { startQuiz(); }
+
+// ============================================================
+// OPPOSITES GAME
+// ============================================================
+
+const oppData = [
+  { word: 'beautiful', correct: 'ugly', distractors: ['dirty','empty','wrong'] },
+  { word: 'cheap', correct: 'expensive', distractors: ['difficult','dangerous','cold'] },
+  { word: 'clean', correct: 'dirty', distractors: ['ugly','poor','slow'] },
+  { word: 'easy', correct: 'difficult', distractors: ['dark','weak','short'] },
+  { word: 'fast', correct: 'slow', distractors: ['low','cold','ugly'] },
+  { word: 'full', correct: 'empty', distractors: ['cheap','wrong','young'] },
+  { word: 'good', correct: 'bad', distractors: ['poor','dark','short'] },
+  { word: 'hot', correct: 'cold', distractors: ['dark','short','ugly'] },
+  { word: 'light', correct: 'dark', distractors: ['cold','slow','low'] },
+  { word: 'rich', correct: 'poor', distractors: ['ugly','dark','wrong'] },
+  { word: 'right (correct)', correct: 'wrong', distractors: ['left','bad','ugly'] },
+  { word: 'right (direction)', correct: 'left', distractors: ['wrong','low','cold'] },
+  { word: 'safe', correct: 'dangerous', distractors: ['dirty','ugly','cheap'] },
+  { word: 'strong', correct: 'weak', distractors: ['short','cold','ugly'] },
+  { word: 'tall', correct: 'short', distractors: ['low','small','weak'] },
+  { word: 'the same', correct: 'different', distractors: ['wrong','ugly','poor'] },
+];
+
+function buildOpposites() {
+  const sample = [...oppData].sort(() => Math.random() - 0.5).slice(0, 6);
+  const wrap = document.getElementById('opp-wrap');
+  wrap.innerHTML = '';
+  sample.forEach(item => {
+    const opts = [item.correct, ...item.distractors].sort(() => Math.random() - 0.5);
+    const div = document.createElement('div');
+    div.className = 'opp-card';
+    div.innerHTML = `
+      <div class="opp-prompt">What is the opposite of <span>${item.word}</span>?</div>
+      <div class="opp-options">
+        ${opts.map(o => `<button class="opp-btn" onclick="checkOpp(this,'${o}','${item.correct}')">${o}</button>`).join('')}
+      </div>
+      <div class="opp-note"></div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+function checkOpp(btn, chosen, correct) {
+  const card = btn.closest('.opp-card');
+  card.querySelectorAll('.opp-btn').forEach(b => { b.disabled = true; });
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    card.querySelector('.opp-note').textContent = '✅ Correct!';
+    qCorrect++; updateScore();
+  } else {
+    btn.classList.add('wrong');
+    card.querySelectorAll('.opp-btn').forEach(b => { if (b.textContent === correct) b.classList.add('reveal'); });
+    card.querySelector('.opp-note').textContent = '❌ The answer is: ' + correct;
+    qWrong++; updateScore();
+  }
+}
+
+// ============================================================
+// GLOBAL
+// ============================================================
+
+function updateScore() {
+  document.getElementById('score-correct').textContent = qCorrect;
+  document.getElementById('score-wrong').textContent = qWrong;
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// INIT
+buildFlashList();
+startQuiz();
+buildOpposites();
+</script>
+</body>
+</html>
